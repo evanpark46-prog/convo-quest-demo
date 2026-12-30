@@ -11,13 +11,17 @@
  *    the lazy game engine, so the whole app works offline after one visit.
  *  - Recorded voice clips (voice/): cache first, kept as they are played,
  *    so the lines a child has heard work offline too.
+ *  - Music (music/): cache first, kept as it is played (5 MB, so it is not
+ *    fetched ahead). The address carries a version (MUSIC_VERSION in
+ *    lib/theme.ts); older versions are dropped when a new one is stored.
  *  - Nothing else is touched, and nothing ever leaves the device: this file
  *    only reads from this site and the browser's own cache.
  */
 
 const SHELL = 'cq-shell-v1';
-const VOICE = 'cq-voice-v1';
-const KEEP = [SHELL, VOICE];
+const VOICE = 'cq-voice-v2'; // the same as VOICE_CACHE in lib/voices.ts
+const MUSIC = 'cq-music-v1';
+const KEEP = [SHELL, VOICE, MUSIC];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -76,6 +80,18 @@ async function cacheFirst(request, name) {
   return fresh;
 }
 
+async function musicFile(request) {
+  const cache = await caches.open(MUSIC);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const fresh = await fetch(request);
+  if (fresh.ok) {
+    await cache.delete(request, { ignoreSearch: true });
+    cache.put(request, fresh.clone());
+  }
+  return fresh;
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -88,6 +104,8 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname;
   if (path.includes('/voice/') && path.endsWith('.mp3')) {
     event.respondWith(cacheFirst(request, VOICE));
+  } else if (path.includes('/music/') && path.endsWith('.mp3')) {
+    event.respondWith(musicFile(request));
   } else if (path.includes('/assets/') || path.includes('/fonts/') || path.endsWith('/icons/icon-192.png') || path.endsWith('/icons/icon-512.png')) {
     event.respondWith(cacheFirst(request, SHELL));
   } else if (path.endsWith('/voice/index.json') || path.endsWith('manifest.webmanifest')) {
