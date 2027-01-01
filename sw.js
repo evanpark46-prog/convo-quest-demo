@@ -19,7 +19,7 @@
  */
 
 const SHELL = 'cq-shell-v1';
-const VOICE = 'cq-voice-v3'; // the same as VOICE_CACHE in lib/voices.ts
+const VOICE = 'cq-voice-v4'; // the same as VOICE_CACHE in lib/voices.ts
 const MUSIC = 'cq-music-v1';
 const KEEP = [SHELL, VOICE, MUSIC];
 
